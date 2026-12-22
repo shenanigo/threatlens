@@ -285,6 +285,21 @@
       return "not-affected";
     }
 
+    // Feed text is untrusted: decode entities, then escape before it goes into innerHTML
+    function decodeEntities(value) {
+      return String(value ?? "").replace(/&(#\d+|#x[0-9a-f]+|[a-z]+\d*);/gi,
+        m => new DOMParser().parseFromString(m, "text/html").body.textContent);
+    }
+
+    function esc(value) {
+      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+      return decodeEntities(value).replace(/[&<>"']/g, c => map[c]);
+    }
+
+    function safeUrl(value) {
+      return /^https?:\/\//i.test(decodeEntities(value).trim()) ? esc(value) : "";
+    }
+
     function getWeekLabel() {
       const now   = new Date();
       const start = new Date(now); start.setDate(now.getDate() - 7);
@@ -309,7 +324,7 @@
     function renderFilters(threats) {
       const sources = ["ALL", ...new Set(threats.map(t => t.source))];
       document.getElementById("filterBar").innerHTML = sources.map(s => `
-        <button class="filter-btn ${s === activeSource ? "active" : ""}" onclick="setSource('${s}')">${s}</button>
+        <button class="filter-btn ${s === activeSource ? "active" : ""}" onclick="setSource(this.dataset.source)" data-source="${esc(s)}">${esc(s)}</button>
       `).join("");
     }
 
@@ -350,18 +365,18 @@
         <div class="threat-item ${t.severity}">
           <div class="threat-top">
             <div class="threat-title">
-              ${t.url ? `<a href="${t.url}" target="_blank" rel="noopener">${t.title}</a>` : t.title}
+              ${safeUrl(t.url) ? `<a href="${safeUrl(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}
             </div>
             <div class="threat-badges">
               ${stackBadge}
               <span class="badge ${t.severity}">${t.severity.toUpperCase()}</span>
-              <span class="badge src">${t.source}</span>
+              <span class="badge src">${esc(t.source)}</span>
             </div>
           </div>
-          <div class="threat-summary">${t.summary}</div>
+          <div class="threat-summary">${esc(t.summary)}</div>
           <div class="threat-footer">
-            <span class="threat-meta">${t.date}</span>
-            <div class="threat-tags">${(t.tags || []).map(tg => `<span class="tag">${tg}</span>`).join("")}</div>
+            <span class="threat-meta">${esc(t.date)}</span>
+            <div class="threat-tags">${(t.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
           </div>
         </div>`;
       }).join("");
@@ -379,7 +394,7 @@
         return acc;
       }, {});
       const sourceRows = Object.entries(sourceCounts).sort(([a], [b]) => a.localeCompare(b)).map(([source, count]) => `
-            <tr><td>${source}</td><td>${count}</td></tr>`).join("");
+            <tr><td>${esc(source)}</td><td>${count}</td></tr>`).join("");
       const threatPages = [];
       for (let i = 0; i < allThreats.length; i += 10) {
         threatPages.push(allThreats.slice(i, i + 10));
@@ -392,15 +407,15 @@
           const linkText = threat.url ? threat.url : "No URL available";
           return `
             <article class="pdf-threat-item ${threat.severity}">
-              <div class="pdf-threat-title">${threat.title}</div>
+              <div class="pdf-threat-title">${esc(threat.title)}</div>
               <div class="pdf-threat-badges">
                 <span class="pdf-threat-badge severity">${sevLabel}</span>
-                <span class="pdf-threat-badge source">${sourceLabel}</span>
+                <span class="pdf-threat-badge source">${esc(sourceLabel)}</span>
               </div>
-              <div class="pdf-threat-summary">${threat.summary}</div>
+              <div class="pdf-threat-summary">${esc(threat.summary)}</div>
               <div class="pdf-threat-footer">
-                <span>${threat.date}</span>
-                <span class="pdf-threat-link">${linkText}</span>
+                <span>${esc(threat.date)}</span>
+                <span class="pdf-threat-link">${esc(linkText)}</span>
               </div>
             </article>`;
         }).join("");
@@ -525,7 +540,7 @@
         document.getElementById("emptyState").innerHTML = `
           <div class="empty-icon">⚠</div>
           <div style="color:#E24B4A">FEED ERROR</div>
-          <div style="margin-top:8px;font-size:10px;color:#555">${e.message}</div>`;
+          <div style="margin-top:8px;font-size:10px;color:#555">${esc(e.message)}</div>`;
       } finally {
         clearInterval(ticker);
         setTimeout(() => overlay.classList.add("hidden"), 400);
