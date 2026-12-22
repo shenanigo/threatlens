@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThreatLens — CTI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --y: #FFD000; --yd: #C9A200;
+      --blk: #0A0A0A; --blk3: #1A1A1A;
+      --fg: #E8E8E8; --fg2: #999; --border: #2A2A2A;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+    }
+    body { background: var(--blk); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+    .topbar { background: var(--y); color: var(--blk); padding: 10px 32px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .topbar-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blk); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    header { padding: 40px 32px 32px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+    .brand { font-family: var(--mono); }
+    .brand-name { font-size: 28px; font-weight: 600; color: var(--y); letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--fg2); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+    .header-meta { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--fg2); }
+    .header-meta .week-label { font-size: 13px; color: var(--fg); font-weight: 500; margin-bottom: 4px; }
+
+    .actions-bar { display: flex; gap: 8px; padding: 16px 32px; border-bottom: 1px solid var(--border); align-items: center; flex-wrap: wrap; }
+    .btn { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 16px; border: 1px solid var(--border); background: transparent; color: var(--fg2); cursor: pointer; border-radius: 2px; transition: all 0.15s; }
+    .btn:hover { border-color: var(--y); color: var(--y); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--y); color: var(--blk); border-color: var(--y); font-weight: 600; }
+    .btn.primary:hover { background: var(--yd); border-color: var(--yd); }
+    .cache-badge { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--fg2); letter-spacing: 0.06em; }
+    .cache-dot { width: 6px; height: 6px; border-radius: 50%; background: #4CAF50; }
+
+    .main { padding: 24px 32px; }
+
+    .loading-overlay { position: fixed; inset: 0; background: rgba(10,10,10,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; gap: 16px; }
+    .loading-overlay.hidden { display: none; }
+    .loading-bar-wrap { width: 280px; height: 2px; background: var(--border); border-radius: 1px; }
+    .loading-bar { height: 2px; background: var(--y); border-radius: 1px; width: 0; transition: width 0.4s; }
+    .loading-text { font-family: var(--mono); font-size: 12px; color: var(--fg2); letter-spacing: 0.08em; }
+    .loading-logo { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--y); margin-bottom: 8px; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+    .stat-card { background: var(--blk3); border: 1px solid var(--border); padding: 16px; border-radius: 2px; }
+    .stat-label { font-family: var(--mono); font-size: 10px; color: var(--fg2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .stat-val { font-family: var(--mono); font-size: 26px; font-weight: 600; color: var(--y); }
+
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .section-title { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--y); letter-spacing: 0.12em; text-transform: uppercase; }
+    .section-count { font-family: var(--mono); font-size: 10px; color: var(--fg2); background: var(--blk3); border: 1px solid var(--border); padding: 2px 7px; border-radius: 2px; }
+
+    .controls-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn { font-family: var(--mono); font-size: 10px; padding: 5px 12px; border: 1px solid var(--border); background: transparent; color: var(--fg2); cursor: pointer; border-radius: 2px; letter-spacing: 0.06em; text-transform: uppercase; transition: all 0.15s; }
+    .filter-btn:hover { border-color: var(--y); color: var(--y); }
+    .filter-btn.active { background: var(--y); color: var(--blk); border-color: var(--y); font-weight: 600; }
+
+    .divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+    .stack-select-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .stack-select-label { font-family: var(--mono); font-size: 10px; color: var(--fg2); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .stack-select {
+      font-family: var(--mono); font-size: 10px; padding: 5px 10px;
+      background: var(--blk3); border: 1px solid var(--border); color: var(--fg);
+      border-radius: 2px; cursor: pointer; letter-spacing: 0.04em;
+    }
+    .stack-select:focus { outline: none; border-color: var(--y); }
+
+    /* affected badges */
+    .badge.affected     { background: rgba(226,75,74,0.15);  color: #E24B4A; border: 1px solid rgba(226,75,74,0.3); }
+    .badge.not-affected { background: rgba(76,175,80,0.12);  color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
+    .badge.check        { background: rgba(255,208,0,0.12);  color: var(--y); border: 1px solid rgba(255,208,0,0.3); }
+
+    .threat-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+    .threat-item { background: var(--blk3); border: 1px solid var(--border); border-left: 3px solid transparent; padding: 14px 16px; border-radius: 2px; transition: background 0.15s, border-left-color 0.15s; }
+    .threat-item:hover { background: #1F1F1F; border-left-color: var(--y) !important; }
+    .threat-item.critical { border-left-color: #E24B4A; }
+    .threat-item.high     { border-left-color: #FF8C00; }
+    .threat-item.medium   { border-left-color: var(--y); }
+    .threat-item.low      { border-left-color: #4CAF50; }
+    .threat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .threat-title { font-size: 13px; font-weight: 500; color: var(--fg); line-height: 1.4; }
+    .threat-title a { color: inherit; text-decoration: none; }
+    .threat-title a:hover { color: var(--y); }
+    .threat-badges { display: flex; gap: 6px; flex-shrink: 0; }
+    .badge { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 1px; }
+    .badge.critical { background: rgba(226,75,74,0.15); color: #E24B4A; border: 1px solid rgba(226,75,74,0.3); }
+    .badge.high     { background: rgba(255,140,0,0.15);  color: #FF8C00; border: 1px solid rgba(255,140,0,0.3); }
+    .badge.medium   { background: rgba(255,208,0,0.12);  color: var(--y); border: 1px solid rgba(255,208,0,0.3); }
+    .badge.low      { background: rgba(76,175,80,0.12);  color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
+    .badge.src      { background: var(--blk); color: var(--fg2); border: 1px solid var(--border); }
+    .threat-summary { font-size: 13px; color: var(--fg2); line-height: 1.55; }
+    .threat-footer  { margin-top: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .threat-meta    { font-family: var(--mono); font-size: 10px; color: #555; }
+    .threat-tags    { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tag { font-family: var(--mono); font-size: 9px; color: #555; border: 1px solid #2A2A2A; padding: 2px 6px; border-radius: 1px; }
+
+    .sources-section { margin-bottom: 32px; }
+    .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+    .source-card { background: var(--blk3); border: 1px solid var(--border); padding: 12px 14px; border-radius: 2px; display: flex; align-items: center; gap: 10px; }
+    .source-icon { width: 28px; height: 28px; background: var(--blk); border: 1px solid var(--border); border-radius: 2px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--y); flex-shrink: 0; }
+    .source-name { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--fg); }
+    .source-type { font-family: var(--mono); font-size: 9px; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .export-hint { font-family: var(--mono); font-size: 10px; color: #444; text-align: center; padding: 16px 0; border-top: 1px solid var(--border); letter-spacing: 0.06em; }
+    .content-area.hidden { display: none; }
+    .empty-state { padding: 60px 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--fg2); letter-spacing: 0.06em; }
+    .empty-icon  { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+    #pdf-notice  { display: none; font-family: var(--mono); font-size: 11px; color: var(--fg2); padding: 8px 12px; background: var(--blk3); border: 1px solid var(--border); border-radius: 2px; margin-left: 8px; }
+
+    #pdfReport { display: none; }
+    @media print {
+      @page { size: A4; margin: 18mm; }
+      body { background: #fff !important; color: #111 !important; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body > :not(#pdfReport) { display: none !important; }
+      #pdfReport { display: block !important; width: 100%; background: #fff; color: #111; font-family: var(--sans); }
+      .pdf-page { page-break-after: always; break-after: page; width: 100%; padding: 0; }
+      .pdf-page:last-child { page-break-after: auto; }
+      .pdf-cover { min-height: 297mm; display: flex; flex-direction: column; justify-content: space-between; background: #000; color: #FFD000; padding: 40mm 30mm; position: relative; }
+      .pdf-cover::before { content: 'TL'; position: absolute; inset: 0; font-family: var(--mono); font-size: 160px; color: rgba(255,208,0,0.08); display: flex; align-items: center; justify-content: center; z-index: 0; }
+      .pdf-cover-content { position: relative; z-index: 1; }
+      .pdf-cover-title { font-family: var(--mono); font-size: 48pt; line-height: 1; letter-spacing: -0.08em; margin-bottom: 24px; }
+      .pdf-cover-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-family: var(--mono); font-size: 11px; color: #fff; margin-top: 24px; }
+      .pdf-meta-item { display: flex; flex-direction: column; gap: 6px; }
+      .pdf-meta-label { font-size: 8px; color: rgba(255,255,255,0.65); letter-spacing: 0.12em; text-transform: uppercase; }
+      .pdf-meta-value { font-size: 15px; font-weight: 600; }
+      .pdf-cover-footer { font-family: var(--mono); color: rgba(255,255,255,0.65); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; margin-top: 24px; }
+      .pdf-section { padding: 30mm 24mm 24mm; }
+      .pdf-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+      .pdf-section-title { font-family: var(--mono); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #111; }
+      .pdf-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+      .pdf-stat-card { background: #fff; border: 1px solid #ddd; border-top-width: 6px; border-top-style: solid; border-radius: 4px; padding: 18px 16px; }
+      .pdf-stat-card.critical { border-top-color: #E24B4A; }
+      .pdf-stat-card.high { border-top-color: #FF8C00; }
+      .pdf-stat-card.medium { border-top-color: #C9A200; }
+      .pdf-stat-card.low { border-top-color: #4CAF50; }
+      .pdf-stat-card.total { border-top-color: #000; }
+      .pdf-stat-label { font-family: var(--mono); font-size: 8px; color: #666; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
+      .pdf-stat-value { font-family: var(--mono); font-size: 20px; font-weight: 700; color: #111; }
+      .pdf-sources-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+      .pdf-sources-table th,
+      .pdf-sources-table td { padding: 10px 12px; border: 1px solid #ddd; }
+      .pdf-sources-table th { background: #f7f7f7; text-align: left; font-weight: 700; }
+      .pdf-threat-page { padding: 24mm 24mm 18mm; }
+      .pdf-threat-item { border-left: 6px solid transparent; background: rgba(0,0,0,0.03); padding: 16px 18px; margin-bottom: 14px; border-radius: 4px; }
+      .pdf-threat-item.critical { border-left-color: #E24B4A; background: rgba(226,75,74,0.06); }
+      .pdf-threat-item.high { border-left-color: #FF8C00; background: rgba(255,140,0,0.08); }
+      .pdf-threat-item.medium { border-left-color: #C9A200; background: rgba(255,208,0,0.08); }
+      .pdf-threat-item.low { border-left-color: #4CAF50; background: rgba(76,175,80,0.08); }
+      .pdf-threat-title { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #111; margin-bottom: 10px; }
+      .pdf-threat-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .pdf-threat-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 3px; font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+      .pdf-badge.severity { background: rgba(0,0,0,0.05); color: #111; border: 1px solid #ccc; }
+      .pdf-badge.source { background: rgba(0,0,0,0.03); color: #555; border: 1px solid #ddd; }
+      .pdf-threat-summary { font-family: var(--sans); font-size: 11px; color: #333; line-height: 1.5; margin-bottom: 12px; }
+      .pdf-threat-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9px; color: #555; }
+      .pdf-threat-link { word-break: break-all; color: #111; }
+      .pdf-threat-count { font-family: var(--mono); font-size: 9px; color: #777; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 12px; }
+    }
+
+    @media (max-width: 600px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      header, .actions-bar, .main { padding-left: 16px; padding-right: 16px; }
+      .topbar { padding: 10px 16px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loading-overlay hidden" id="loadingOverlay">
+    <div class="loading-logo">THREATLENS</div>
+    <div class="loading-text" id="loadingMsg">FETCHING THREAT INTELLIGENCE...</div>
+    <div class="loading-bar-wrap"><div class="loading-bar" id="loadingBar"></div></div>
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-dot"></div>
+      <span>THREATLENS CTI</span>
+      <span style="color:rgba(0,0,0,0.4)">|</span>
+      <span id="topbarDate">DIGEST</span>
+    </div>
+    <span>CISA · NVD · SANS ISC</span>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-name">THREATLENS</div>
+      <div class="brand-sub">Cyber Threat Intelligence</div>
+    </div>
+    <div class="header-meta">
+      <div class="week-label" id="weekLabel">—</div>
+      <div id="dateRange">—</div>
+      <div style="margin-top:4px;color:#555" id="generatedAt">—</div>
+    </div>
+  </header>
+
+  <div class="actions-bar">
+    <button class="btn primary" id="refreshBtn" onclick="loadFeeds()">↻ Refresh Feeds</button>
+    <div class="cache-badge">
+      <div class="cache-dot"></div>
+      <span id="cacheLabel">LIVE FEEDS</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="content-area hidden" id="contentArea" data-date="">
+
+      <div class="summary-grid" id="summaryGrid"></div>
+
+      <div class="section-header">
+        <span class="section-title">Threat Intelligence</span>
+        <span class="section-count" id="threatCount">0 items</span>
+      </div>
+
+      <div class="controls-bar">
+        <div class="filter-bar" id="filterBar"></div>
+        <div class="divider"></div>
+        <div class="stack-select-wrap">
+          <span class="stack-select-label">(Filter in Progress)</span>
+          <select class="stack-select" id="stackFilter" onchange="applyStackFilter()">
+            <option value="affected">Affected Only</option>
+            <option value="not-affected">Not Affected</option>
+            <option value="all">All Items</option>
+          </select>
+        </div>
+      </div>
+      <div class="threat-list" id="threatList"></div>
+
+      <div class="sources-section">
+        <div class="section-header">
+          <span class="section-title">Sources</span>
+          <span class="section-count">3 sources</span>
+        </div>
+        <div class="sources-grid">
+          <div class="source-card"><div class="source-icon">CISA</div><div><div class="source-name">CISA KEV</div><div class="source-type">Gov / Known Exploited</div></div></div>
+          <div class="source-card"><div class="source-icon">NVD</div><div><div class="source-name">NIST NVD</div><div class="source-type">Vuln DB / Critical CVEs</div></div></div>
+          <div class="source-card"><div class="source-icon">SANS</div><div><div class="source-name">SANS ISC</div><div class="source-type">Community / Diaries</div></div></div>
+        </div>
+      </div>
+
+      <div class="export-hint">THREATLENS CTI · LIVE FEED AGGREGATOR · <span id="footerDate"></span></div>
+    </div>
+
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">◈</div>
+      <div>LOADING THREAT INTELLIGENCE...</div>
+    </div>
+  </div>
+
+  <div id="pdfReport" aria-hidden="true"></div>
+
+  <script>
+    let allThreats   = [];
+    let activeSource = "ALL";
+    let lastRefreshTime = 0;
+    const REFRESH_COOLDOWN = 30000; // 30 seconds
+    let latestReportMeta = { period: "—", generatedAt: "—", threatCount: 0, stats: { total: 0, critical: 0, high: 0, medium: 0, low: 0 }, sources: [] };
+
+    // ── TODO: ADD STACK ──────────────────────────────────────────────────────
+    const MY_STACK = [
+      //"Windows Server",
+      // "Microsoft 365",
+      // "nginx",
+      //"VMware",
+      //"Cisco",
+      // "Fortinet",
+    ];
+    // ── END STACK ────────────────────────────────────────────────────────────
+
+    function matchStack(threat) {
+      if (MY_STACK.length === 0) return "check"; 
+      const haystack = (threat.title + " " + threat.summary + " " + (threat.tags || []).join(" ")).toLowerCase();
+      const hit = MY_STACK.some(term => haystack.includes(term.toLowerCase()));
+      if (hit) return "affected";
+      if (["SANS", "BLEEPING", "GTAG", "TALOS", "MSFT"].includes(threat.source)) return "check";
+      return "not-affected";
+    }
+
+    function getWeekLabel() {
+      const now   = new Date();
+      const start = new Date(now); start.setDate(now.getDate() - 7);
+      const fmt   = d => d.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+      const wk    = Math.ceil((now - new Date(now.getFullYear(), 0, 1)) / 604800000);
+      return { label: `Week ${wk} · ${now.getFullYear()}`, range: `${fmt(start)} – ${fmt(now)}` };
+    }
+
+    function renderStats(stats) {
+      document.getElementById("summaryGrid").innerHTML = [
+        { label: "Total Threats", val: stats.total    },
+        { label: "Critical",      val: stats.critical },
+        { label: "High",          val: stats.high     },
+        { label: "Medium",        val: stats.medium   },
+      ].map(i => `
+        <div class="stat-card">
+          <div class="stat-label">${i.label}</div>
+          <div class="stat-val">${i.val}</div>
+        </div>`).join("");
+    }
+
+    function renderFilters(threats) {
+      const sources = ["ALL", ...new Set(threats.map(t => t.source))];
+      document.getElementById("filterBar").innerHTML = sources.map(s => `
+        <button class="filter-btn ${s === activeSource ? "active" : ""}" onclick="setSource('${s}')">${s}</button>
+      `).join("");
+    }
+
+    function setSource(s) {
+      activeSource = s;
+      renderFilters(allThreats);
+      applyStackFilter();
+    }
+
+    function applyStackFilter() {
+      const stackMode = document.getElementById("stackFilter").value; 
+
+      let filtered = activeSource === "ALL"
+        ? allThreats
+        : allThreats.filter(t => t.source === activeSource);
+
+      if (stackMode !== "all") {
+        filtered = filtered.filter(t => {
+          const match = matchStack(t);
+          if (stackMode === "affected")     return match === "affected" || match === "check";
+          if (stackMode === "not-affected") return match === "not-affected";
+          return true;
+        });
+      }
+
+      renderThreats(filtered, stackMode);
+    }
+
+    function renderThreats(threats, stackMode = "all") {
+      document.getElementById("threatCount").textContent = `${threats.length} items`;
+      document.getElementById("threatList").innerHTML = threats.map(t => {
+        const match = matchStack(t);
+        const showBadge = stackMode !== "all" || MY_STACK.length > 0;
+        const stackBadge = showBadge
+          ? `<span class="badge ${match}">${match === "affected" ? "⚠ AFFECTED" : match === "not-affected" ? "✓ NOT AFFECTED" : "? CHECK"}</span>`
+          : "";
+        return `
+        <div class="threat-item ${t.severity}">
+          <div class="threat-top">
+            <div class="threat-title">
+              ${t.url ? `<a href="${t.url}" target="_blank" rel="noopener">${t.title}</a>` : t.title}
+            </div>
+            <div class="threat-badges">
+              ${stackBadge}
+              <span class="badge ${t.severity}">${t.severity.toUpperCase()}</span>
+              <span class="badge src">${t.source}</span>
+            </div>
+          </div>
+          <div class="threat-summary">${t.summary}</div>
+          <div class="threat-footer">
+            <span class="threat-meta">${t.date}</span>
+            <div class="threat-tags">${(t.tags || []).map(tg => `<span class="tag">${tg}</span>`).join("")}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function formatReportDate(value) {
+      return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function buildReportHTML() {
+      const reportRoot = document.getElementById("pdfReport");
+      const stats = latestReportMeta.stats;
+      const sourceCounts = allThreats.reduce((acc, threat) => {
+        acc[threat.source] = (acc[threat.source] || 0) + 1;
+        return acc;
+      }, {});
+      const sourceRows = Object.entries(sourceCounts).sort(([a], [b]) => a.localeCompare(b)).map(([source, count]) => `
+            <tr><td>${source}</td><td>${count}</td></tr>`).join("");
+      const threatPages = [];
+      for (let i = 0; i < allThreats.length; i += 10) {
+        threatPages.push(allThreats.slice(i, i + 10));
+      }
+
+      const threatPagesHTML = threatPages.map((page, index) => {
+        const pageItemsHTML = page.map(threat => {
+          const sevLabel = threat.severity.toUpperCase();
+          const sourceLabel = threat.source;
+          const linkText = threat.url ? threat.url : "No URL available";
+          return `
+            <article class="pdf-threat-item ${threat.severity}">
+              <div class="pdf-threat-title">${threat.title}</div>
+              <div class="pdf-threat-badges">
+                <span class="pdf-threat-badge severity">${sevLabel}</span>
+                <span class="pdf-threat-badge source">${sourceLabel}</span>
+              </div>
+              <div class="pdf-threat-summary">${threat.summary}</div>
+              <div class="pdf-threat-footer">
+                <span>${threat.date}</span>
+                <span class="pdf-threat-link">${linkText}</span>
+              </div>
+            </article>`;
+        }).join("");
+
+        return `
+        <section class="pdf-page pdf-threat-page">
+          <div class="pdf-section-header">
+            <div class="pdf-section-title">Threat Report — Page ${index + 1} of ${threatPages.length}</div>
+            <div class="pdf-threat-count">${page.length} items</div>
+          </div>
+          ${pageItemsHTML}
+        </section>`;
+      }).join("");
+
+      reportRoot.innerHTML = `
+        <section class="pdf-page pdf-cover">
+          <div class="pdf-cover-content">
+            <div class="pdf-cover-title">THREATLENS</div>
+            <div class="pdf-cover-meta">
+              <div class="pdf-meta-item"><span class="pdf-meta-label">Period</span><span class="pdf-meta-value">${latestReportMeta.period}</span></div>
+              <div class="pdf-meta-item"><span class="pdf-meta-label">Generated</span><span class="pdf-meta-value">${formatReportDate(latestReportMeta.generatedAt)}</span></div>
+              <div class="pdf-meta-item"><span class="pdf-meta-label">Threat Count</span><span class="pdf-meta-value">${latestReportMeta.threatCount}</span></div>
+              <div class="pdf-meta-item"><span class="pdf-meta-label">TLP</span><span class="pdf-meta-value">WHITE</span></div>
+            </div>
+          </div>
+          <div class="pdf-cover-footer">CONFIDENTIAL</div>
+        </section>
+        <section class="pdf-page pdf-section">
+          <div class="pdf-section-header">
+            <div class="pdf-section-title">Executive Summary</div>
+          </div>
+          <div class="pdf-stat-grid">
+            <div class="pdf-stat-card total"><div class="pdf-stat-label">Total Threats</div><div class="pdf-stat-value">${stats.total}</div></div>
+            <div class="pdf-stat-card critical"><div class="pdf-stat-label">Critical</div><div class="pdf-stat-value">${stats.critical}</div></div>
+            <div class="pdf-stat-card high"><div class="pdf-stat-label">High</div><div class="pdf-stat-value">${stats.high}</div></div>
+            <div class="pdf-stat-card medium"><div class="pdf-stat-label">Medium</div><div class="pdf-stat-value">${stats.medium}</div></div>
+            <div class="pdf-stat-card low"><div class="pdf-stat-label">Low</div><div class="pdf-stat-value">${stats.low}</div></div>
+          </div>
+          <div class="pdf-section-title">Sources</div>
+          <table class="pdf-sources-table">
+            <thead><tr><th>Feed</th><th>Items</th></tr></thead>
+            <tbody>${sourceRows}</tbody>
+          </table>
+        </section>
+        ${threatPagesHTML}
+      `;
+    }
+
+    function exportPDF() {
+      const notice = document.getElementById("pdf-notice");
+      notice.textContent = "Preparing report...";
+      notice.style.display = "inline-block";
+      buildReportHTML();
+      window.onafterprint = () => {
+        document.getElementById("pdfReport").innerHTML = "";
+        notice.style.display = "none";
+        notice.textContent = "Opening print dialog...";
+        window.onafterprint = null;
+      };
+      window.print();
+    }
+
+    async function loadFeeds() {
+      const now = Date.now();
+      if (now - lastRefreshTime < REFRESH_COOLDOWN) {
+        alert("Please wait 30 seconds before refreshing again.");
+        return;
+      }
+      lastRefreshTime = now;
+
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+
+      const overlay = document.getElementById("loadingOverlay");
+      const bar     = document.getElementById("loadingBar");
+      const msg     = document.getElementById("loadingMsg");
+      overlay.classList.remove("hidden");
+      bar.style.width = "0";
+
+      const msgs = ["FETCHING CISA KEV...", "QUERYING NVD...", "READING SANS ISC...", "NORMALIZING FEEDS..."];
+      let mi = 0, pct = 0;
+      const ticker = setInterval(() => {
+        mi  = (mi + 1) % msgs.length;
+        pct = Math.min(pct + 22, 88);
+        msg.textContent = msgs[mi];
+        bar.style.width = pct + "%";
+      }, 600);
+
+      try {
+        const res  = await fetch("/api/feeds");
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        allThreats   = data.threats;
+        activeSource = "ALL";
+
+        const wk = getWeekLabel();
+        latestReportMeta = {
+          period: wk.range,
+          generatedAt: data.generatedAt,
+          threatCount: data.threats.length,
+          stats: data.stats,
+          sources: [...new Set(data.threats.map(t => t.source))],
+        };
+
+        document.getElementById("weekLabel").textContent   = wk.label;
+        document.getElementById("dateRange").textContent   = wk.range;
+        document.getElementById("generatedAt").textContent = `fetched ${new Date(data.generatedAt).toLocaleTimeString()}`;
+        document.getElementById("footerDate").textContent  = new Date().toUTCString();
+        document.getElementById("contentArea").dataset.date = new Date().toUTCString();
+        document.getElementById("cacheLabel").textContent  = data.cached ? "CACHED (6H)" : "LIVE FEEDS";
+
+        renderStats(data.stats);
+        renderFilters(allThreats);
+        applyStackFilter(); // respects default "affected only" dropdown
+
+        bar.style.width = "100%";
+        document.getElementById("contentArea").classList.remove("hidden");
+        document.getElementById("emptyState").style.display = "none";
+
+      } catch (e) {
+        document.getElementById("emptyState").innerHTML = `
+          <div class="empty-icon">⚠</div>
+          <div style="color:#E24B4A">FEED ERROR</div>
+          <div style="margin-top:8px;font-size:10px;color:#555">${e.message}</div>`;
+      } finally {
+        clearInterval(ticker);
+        setTimeout(() => overlay.classList.add("hidden"), 400);
+        btn.disabled = false;
+      }
+    }
+
+    // Init
+    const now = new Date();
+    document.getElementById("topbarDate").textContent =
+      now.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" }).toUpperCase();
+
+    loadFeeds();
+  </script>
+</body>
+</html>
