@@ -121,53 +121,54 @@
 
     #pdfReport { display: none; }
     @media print {
-      @page { size: A4; margin: 18mm; }
-      body { background: #fff !important; color: #111 !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff !important; color: #1a1a1a !important; min-height: 0; }
       body > :not(#pdfReport) { display: none !important; }
-      #pdfReport { display: block !important; width: 100%; background: #fff; color: #111; font-family: var(--sans); }
-      .pdf-page { page-break-after: always; break-after: page; width: 100%; padding: 0; }
-      .pdf-page:last-child { page-break-after: auto; }
-      .pdf-cover { min-height: 297mm; display: flex; flex-direction: column; justify-content: space-between; background: #000; color: #FFD000; padding: 40mm 30mm; position: relative; }
-      .pdf-cover::before { content: 'TL'; position: absolute; inset: 0; font-family: var(--mono); font-size: 160px; color: rgba(255,208,0,0.08); display: flex; align-items: center; justify-content: center; z-index: 0; }
-      .pdf-cover-content { position: relative; z-index: 1; }
-      .pdf-cover-title { font-family: var(--mono); font-size: 48pt; line-height: 1; letter-spacing: -0.08em; margin-bottom: 24px; }
-      .pdf-cover-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-family: var(--mono); font-size: 11px; color: #fff; margin-top: 24px; }
-      .pdf-meta-item { display: flex; flex-direction: column; gap: 6px; }
-      .pdf-meta-label { font-size: 8px; color: rgba(255,255,255,0.65); letter-spacing: 0.12em; text-transform: uppercase; }
-      .pdf-meta-value { font-size: 15px; font-weight: 600; }
-      .pdf-cover-footer { font-family: var(--mono); color: rgba(255,255,255,0.65); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; margin-top: 24px; }
-      .pdf-section { padding: 30mm 24mm 24mm; }
-      .pdf-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-      .pdf-section-title { font-family: var(--mono); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #111; }
-      .pdf-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
-      .pdf-stat-card { background: #fff; border: 1px solid #ddd; border-top-width: 6px; border-top-style: solid; border-radius: 4px; padding: 18px 16px; }
-      .pdf-stat-card.critical { border-top-color: #E24B4A; }
-      .pdf-stat-card.high { border-top-color: #FF8C00; }
-      .pdf-stat-card.medium { border-top-color: #C9A200; }
-      .pdf-stat-card.low { border-top-color: #4CAF50; }
-      .pdf-stat-card.total { border-top-color: #000; }
-      .pdf-stat-label { font-family: var(--mono); font-size: 8px; color: #666; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
-      .pdf-stat-value { font-family: var(--mono); font-size: 20px; font-weight: 700; color: #111; }
-      .pdf-sources-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
-      .pdf-sources-table th,
-      .pdf-sources-table td { padding: 10px 12px; border: 1px solid #ddd; }
-      .pdf-sources-table th { background: #f7f7f7; text-align: left; font-weight: 700; }
-      .pdf-threat-page { padding: 24mm 24mm 18mm; }
-      .pdf-threat-item { border-left: 6px solid transparent; background: rgba(0,0,0,0.03); padding: 16px 18px; margin-bottom: 14px; border-radius: 4px; }
-      .pdf-threat-item.critical { border-left-color: #E24B4A; background: rgba(226,75,74,0.06); }
-      .pdf-threat-item.high { border-left-color: #FF8C00; background: rgba(255,140,0,0.08); }
-      .pdf-threat-item.medium { border-left-color: #C9A200; background: rgba(255,208,0,0.08); }
-      .pdf-threat-item.low { border-left-color: #4CAF50; background: rgba(76,175,80,0.08); }
-      .pdf-threat-title { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #111; margin-bottom: 10px; }
-      .pdf-threat-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-      .pdf-threat-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 3px; font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-      .pdf-badge.severity { background: rgba(0,0,0,0.05); color: #111; border: 1px solid #ccc; }
-      .pdf-badge.source { background: rgba(0,0,0,0.03); color: #555; border: 1px solid #ddd; }
-      .pdf-threat-summary { font-family: var(--sans); font-size: 11px; color: #333; line-height: 1.5; margin-bottom: 12px; }
-      .pdf-threat-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9px; color: #555; }
-      .pdf-threat-link { word-break: break-all; color: #111; }
-      .pdf-threat-count { font-family: var(--mono); font-size: 9px; color: #777; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 12px; }
+      #pdfReport { display: block !important; font-family: var(--sans); font-size: 9.5pt; line-height: 1.45; }
+      #pdfReport a { color: inherit; text-decoration: none; }
+
+      .r-cover { height: 297mm; box-sizing: border-box; overflow: hidden; break-after: page; background: #0A0A0A; color: #fff; padding: 26mm 22mm; display: flex; flex-direction: column; }
+      .r-brand { font-family: var(--mono); font-size: 12pt; font-weight: 600; color: #FFD000; letter-spacing: 0.1em; }
+      .r-title { margin-top: 62mm; font-size: 34pt; font-weight: 300; line-height: 1.15; }
+      .r-rule { width: 28mm; height: 1.6mm; background: #FFD000; margin: 9mm 0; }
+      .r-period { font-family: var(--mono); font-size: 13pt; }
+      .r-meta { margin-top: auto; display: grid; grid-template-columns: 34mm 1fr; row-gap: 3mm; font-size: 9.5pt; }
+      .r-meta dt { font-family: var(--mono); font-size: 8pt; color: #999; text-transform: uppercase; letter-spacing: 0.1em; }
+      .r-tlp { align-self: flex-start; margin-top: 10mm; font-family: var(--mono); font-size: 10pt; font-weight: 600; background: #000; border: 1px solid #333; padding: 1.5mm 3mm; color: #fff; }
+      .r-tlp.amber { color: #FFC000; }
+
+      #pdfReport h2 { font-size: 15pt; font-weight: 500; padding-bottom: 2mm; border-bottom: 0.8mm solid #FFD000; margin: 0 0 5mm; break-after: avoid; }
+      #pdfReport h3 { font-size: 11pt; font-weight: 500; margin: 7mm 0 2.5mm; break-after: avoid; }
+      .r-section { margin-top: 10mm; }
+      .r-section.first { margin-top: 0; }
+      .r-newpage { break-before: page; margin-top: 0; }
+      .r-lead { font-size: 11pt; margin-bottom: 6mm; }
+      .r-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; }
+      .r-stat { border: 1px solid #ddd; border-top: 1.4mm solid #0A0A0A; padding: 3mm 3.5mm; }
+      .r-stat b { display: block; font-family: var(--mono); font-size: 19pt; font-weight: 600; }
+      .r-stat span { font-size: 7.5pt; color: #666; text-transform: uppercase; letter-spacing: 0.1em; }
+      .r-bar { display: flex; height: 3mm; margin-top: 4mm; }
+      .r-note { margin-top: 3mm; font-size: 8pt; color: #666; }
+      .r-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+      .r-table th { text-align: left; font-size: 7.5pt; font-weight: 500; color: #666; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #0A0A0A; padding: 1.5mm 2mm; }
+      .r-table td { padding: 1.6mm 2mm; border-bottom: 1px solid #e4e4e4; vertical-align: top; }
+      .r-table tr { break-inside: avoid; }
+      .r-table .num { text-align: right; font-family: var(--mono); width: 17mm; }
+      .r-table .nowrap { white-space: nowrap; }
+
+      .r-item { break-inside: avoid; border-left: 1.2mm solid; padding: 0.5mm 0 0.5mm 4mm; margin-bottom: 4.5mm; }
+      .r-item-title { font-weight: 500; font-size: 10pt; }
+      .r-item-meta { font-family: var(--mono); font-size: 7.5pt; color: #666; margin: 0.5mm 0 1mm; }
+      .r-item-summary { color: #333; font-size: 9pt; }
+      .r-item-link { font-family: var(--mono); font-size: 7pt; color: #555; word-break: break-all; margin-top: 1mm; }
+      .r-critical { border-color: #E24B4A; background-color: #E24B4A; }
+      .r-high { border-color: #FF8C00; background-color: #FF8C00; }
+      .r-medium { border-color: #C9A200; background-color: #C9A200; }
+      .r-low { border-color: #4CAF50; background-color: #4CAF50; }
+      .r-item.r-critical, .r-item.r-high, .r-item.r-medium, .r-item.r-low { background-color: transparent; }
+      .r-stat.r-critical, .r-stat.r-high, .r-stat.r-medium, .r-stat.r-low { background-color: transparent; border-color: #ddd; }
+      .r-stat.r-critical { border-top-color: #E24B4A; } .r-stat.r-high { border-top-color: #FF8C00; }
+      .r-stat.r-medium { border-top-color: #C9A200; } .r-stat.r-low { border-top-color: #4CAF50; }
     }
 
     @media (max-width: 600px) {
@@ -209,6 +210,8 @@
 
   <div class="actions-bar">
     <button class="btn primary" id="refreshBtn" onclick="loadFeeds()">↻ Refresh Feeds</button>
+    <button class="btn" id="pdfBtn" onclick="exportPDF()" disabled>⤓ Export PDF</button>
+    <span id="pdf-notice">Preparing report...</span>
     <div class="cache-badge">
       <div class="cache-dot"></div>
       <span id="cacheLabel">LIVE FEEDS</span>
@@ -361,8 +364,9 @@
       applyStackFilter();
     }
 
-    function applyStackFilter() {
-      const stackMode = document.getElementById("stackFilter").value; 
+    // What is on screen: source button plus stack dropdown. The PDF exports the same list
+    function currentView() {
+      const stackMode = document.getElementById("stackFilter").value;
 
       let filtered = activeSource === "ALL"
         ? allThreats
@@ -371,8 +375,24 @@
       if (stackMode !== "all") {
         filtered = filtered.filter(t => matchesStack(t) === (stackMode === "match"));
       }
+      return filtered;
+    }
 
+    function applyStackFilter() {
+      const filtered = currentView();
       renderThreats(filtered);
+
+      const btn = document.getElementById("pdfBtn");
+      btn.textContent = `⤓ Export PDF (${filtered.length})`;
+      btn.disabled = filtered.length === 0;
+    }
+
+    function reportScope() {
+      const stackMode = document.getElementById("stackFilter").value;
+      return [
+        activeSource === "ALL" ? "" : sourceName(activeSource),
+        stackMode === "match" ? "Stack matches only" : stackMode === "other" ? "Items without a stack match" : ""
+      ].filter(Boolean).join(" · ") || "All items";
     }
 
     function renderThreats(threats) {
@@ -404,90 +424,150 @@
       return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     }
 
+    const SOURCE_NAMES = {
+      "CISA": "CISA Known Exploited Vulnerabilities", "NVD": "NIST National Vulnerability Database",
+      "NCSC-CH": "NCSC Switzerland", "BLEEPING": "BleepingComputer", "TALOS": "Cisco Talos",
+      "MSFT": "Microsoft Security", "SANS": "SANS Internet Storm Center"
+    };
+    const SEVERITIES = ["critical", "high", "medium", "low"];
+
+    const sourceName = code => SOURCE_NAMES[code] || code;
+    const capitalize = word => word.charAt(0).toUpperCase() + word.slice(1);
+
+    function reportLink(threat) {
+      const url = safeUrl(threat.url);
+      return url ? `<a href="${url}">${esc(threat.title)}</a>` : esc(threat.title);
+    }
+
+    function reportTable(items) {
+      return `
+        <table class="r-table">
+          <thead><tr><th>Item</th><th>Source</th><th>Date</th></tr></thead>
+          <tbody>${items.map(t => `
+            <tr><td>${reportLink(t)}</td><td class="nowrap">${esc(t.source)}</td><td class="nowrap">${esc(t.date)}</td></tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function reportItem(t) {
+      const url = safeUrl(t.url);
+      return `
+        <article class="r-item r-${esc(t.severity)}">
+          <div class="r-item-title">${reportLink(t)}</div>
+          <div class="r-item-meta">${esc(capitalize(t.severity))} · ${esc(sourceName(t.source))} · ${esc(t.date)}</div>
+          <div class="r-item-summary">${esc(t.summary)}</div>
+          ${url ? `<div class="r-item-link">${url}</div>` : ""}
+        </article>`;
+    }
+
+    // The keywords themselves are never printed, but the match list still hints at the stack
+    function reportTlp() {
+      const stackFiltered = document.getElementById("stackFilter").value !== "all";
+      return stackFiltered || currentView().some(matchesStack) ? "AMBER" : "CLEAR";
+    }
+
     function buildReportHTML() {
-      const reportRoot = document.getElementById("pdfReport");
-      const stats = latestReportMeta.stats;
-      const sourceCounts = allThreats.reduce((acc, threat) => {
-        acc[threat.source] = (acc[threat.source] || 0) + 1;
-        return acc;
-      }, {});
-      const sourceRows = Object.entries(sourceCounts).sort(([a], [b]) => a.localeCompare(b)).map(([source, count]) => `
-            <tr><td>${esc(source)}</td><td>${count}</td></tr>`).join("");
-      const threatPages = [];
-      for (let i = 0; i < allThreats.length; i += 10) {
-        threatPages.push(allThreats.slice(i, i + 10));
-      }
+      const items   = currentView();
+      const scope   = reportScope();
+      const stackMode = document.getElementById("stackFilter").value;
+      const sources = [...new Set(items.map(t => t.source))];
+      const count   = (list, sev) => list.filter(t => t.severity === sev).length;
+      const matches   = items.filter(matchesStack);
+      const exploited = items.filter(t => t.source === "CISA");
+      const critical  = items.filter(t => t.severity === "critical");
+      const tlp = reportTlp();
 
-      const threatPagesHTML = threatPages.map((page, index) => {
-        const pageItemsHTML = page.map(threat => {
-          const sevLabel = threat.severity.toUpperCase();
-          const sourceLabel = threat.source;
-          const linkText = threat.url ? threat.url : "No URL available";
-          return `
-            <article class="pdf-threat-item ${threat.severity}">
-              <div class="pdf-threat-title">${esc(threat.title)}</div>
-              <div class="pdf-threat-badges">
-                <span class="pdf-threat-badge severity">${sevLabel}</span>
-                <span class="pdf-threat-badge source">${esc(sourceLabel)}</span>
-              </div>
-              <div class="pdf-threat-summary">${esc(threat.summary)}</div>
-              <div class="pdf-threat-footer">
-                <span>${esc(threat.date)}</span>
-                <span class="pdf-threat-link">${esc(linkText)}</span>
-              </div>
-            </article>`;
-        }).join("");
+      const sourceRows = sources
+        .map(code => ({ code, items: items.filter(t => t.source === code) }))
+        .sort((a, b) => b.items.length - a.items.length)
+        .map(({ code, items }) => `
+          <tr><td>${esc(sourceName(code))}</td>${SEVERITIES.map(sev => `<td class="num">${count(items, sev)}</td>`).join("")}<td class="num">${items.length}</td></tr>`)
+        .join("");
 
-        return `
-        <section class="pdf-page pdf-threat-page">
-          <div class="pdf-section-header">
-            <div class="pdf-section-title">Threat Report — Page ${index + 1} of ${threatPages.length}</div>
-            <div class="pdf-threat-count">${page.length} items</div>
-          </div>
-          ${pageItemsHTML}
-        </section>`;
-      }).join("");
+      const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      const lead = [
+        `${plural(items.length, "item")} from ${plural(sources.length, "source")}, of which ${critical.length} rated critical and ${count(items, "high")} high.`,
+        exploited.length ? `Entries from CISA's catalogue of vulnerabilities with confirmed exploitation: ${exploited.length}.` : "",
+        matches.length ? `Items matching keywords from your stack: ${matches.length}.` : ""
+      ].filter(Boolean).join(" ");
 
-      reportRoot.innerHTML = `
-        <section class="pdf-page pdf-cover">
-          <div class="pdf-cover-content">
-            <div class="pdf-cover-title">THREATLENS</div>
-            <div class="pdf-cover-meta">
-              <div class="pdf-meta-item"><span class="pdf-meta-label">Period</span><span class="pdf-meta-value">${latestReportMeta.period}</span></div>
-              <div class="pdf-meta-item"><span class="pdf-meta-label">Generated</span><span class="pdf-meta-value">${formatReportDate(latestReportMeta.generatedAt)}</span></div>
-              <div class="pdf-meta-item"><span class="pdf-meta-label">Threat Count</span><span class="pdf-meta-value">${latestReportMeta.threatCount}</span></div>
-              <div class="pdf-meta-item"><span class="pdf-meta-label">TLP</span><span class="pdf-meta-value">WHITE</span></div>
-            </div>
-          </div>
-          <div class="pdf-cover-footer">CONFIDENTIAL</div>
+      document.getElementById("pdfReport").innerHTML = `
+        <section class="r-cover">
+          <div class="r-brand">THREATLENS</div>
+          <div class="r-title">Cyber Threat<br>Intelligence Report</div>
+          <div class="r-rule"></div>
+          <div class="r-period">${esc(latestReportMeta.period)}</div>
+          <dl class="r-meta">
+            <dt>Generated</dt><dd>${esc(formatReportDate(latestReportMeta.generatedAt))}</dd>
+            <dt>Scope</dt><dd>${esc(scope)}</dd>
+            <dt>Items</dt><dd>${items.length}</dd>
+            <dt>Sources</dt><dd>${sources.map(c => esc(sourceName(c))).join("<br>")}</dd>
+          </dl>
+          <div class="r-tlp ${tlp === "AMBER" ? "amber" : ""}">TLP:${tlp}</div>
         </section>
-        <section class="pdf-page pdf-section">
-          <div class="pdf-section-header">
-            <div class="pdf-section-title">Executive Summary</div>
+
+        <section class="r-section first">
+          <h2>Executive summary</h2>
+          <p class="r-lead">${lead}</p>
+          <div class="r-stats">
+            <div class="r-stat"><b>${items.length}</b><span>Total</span></div>
+            ${SEVERITIES.map(sev => `<div class="r-stat r-${sev}"><b>${count(items, sev)}</b><span>${sev}</span></div>`).join("")}
           </div>
-          <div class="pdf-stat-grid">
-            <div class="pdf-stat-card total"><div class="pdf-stat-label">Total Threats</div><div class="pdf-stat-value">${stats.total}</div></div>
-            <div class="pdf-stat-card critical"><div class="pdf-stat-label">Critical</div><div class="pdf-stat-value">${stats.critical}</div></div>
-            <div class="pdf-stat-card high"><div class="pdf-stat-label">High</div><div class="pdf-stat-value">${stats.high}</div></div>
-            <div class="pdf-stat-card medium"><div class="pdf-stat-label">Medium</div><div class="pdf-stat-value">${stats.medium}</div></div>
-            <div class="pdf-stat-card low"><div class="pdf-stat-label">Low</div><div class="pdf-stat-value">${stats.low}</div></div>
-          </div>
-          <div class="pdf-section-title">Sources</div>
-          <table class="pdf-sources-table">
-            <thead><tr><th>Feed</th><th>Items</th></tr></thead>
+          <div class="r-bar">${SEVERITIES.map(sev => `<div class="r-${sev}" style="flex:${count(items, sev)}"></div>`).join("")}</div>
+          <h3>By source</h3>
+          <table class="r-table">
+            <thead><tr><th>Source</th>${SEVERITIES.map(sev => `<th class="num">${sev === "critical" ? "Crit." : sev === "medium" ? "Med." : sev}</th>`).join("")}<th class="num">Total</th></tr></thead>
             <tbody>${sourceRows}</tbody>
           </table>
+          <p class="r-note">How severity is assigned: NVD items follow the CVSS score and CISA entries are listed as high. News and advisories are rated by keywords, so treat those as a first triage, not an assessment.</p>
         </section>
-        ${threatPagesHTML}
+
+        ${matches.length && stackMode !== "match" ? `<section class="r-section"><h2>Matching your stack</h2>${reportTable(matches)}<p class="r-note">Keyword matches in title, summary or tags. Items not listed here may still affect you.</p></section>` : ""}
+        ${exploited.length ? `<section class="r-section r-newpage"><h2>Actively exploited</h2>${reportTable(exploited)}</section>` : ""}
+        ${critical.length ? `<section class="r-section"><h2>Rated critical</h2>${reportTable(critical)}</section>` : ""}
+
+        <section class="r-section r-newpage">
+          <h2>Details</h2>
+          ${SEVERITIES.filter(sev => count(items, sev)).map(sev => `
+            <h3>${capitalize(sev)} (${count(items, sev)})</h3>
+            ${items.filter(t => t.severity === sev).map(reportItem).join("")}`).join("")}
+        </section>
       `;
     }
 
+    // Page rules live in their own style tag because the footer carries the report's TLP
+    function setReportPageStyle() {
+      let style = document.getElementById("reportPageStyle");
+      if (!style) {
+        style = document.createElement("style");
+        style.id = "reportPageStyle";
+        document.head.appendChild(style);
+      }
+      const font = "font-family: 'IBM Plex Mono', monospace; font-size: 7.5pt; color: #777;";
+      style.textContent = `
+        @page {
+          size: A4; margin: 18mm 16mm 20mm;
+          @bottom-left  { content: "ThreatLens · TLP:${reportTlp()}"; ${font} }
+          @bottom-right { content: "Page " counter(page) " of " counter(pages); ${font} }
+        }
+        @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }`;
+    }
+
     function exportPDF() {
+      if (!currentView().length) {
+        alert("Nothing to export in this view.");
+        return;
+      }
       const notice = document.getElementById("pdf-notice");
       notice.textContent = "Preparing report...";
       notice.style.display = "inline-block";
+      setReportPageStyle();
       buildReportHTML();
+      const pageTitle = document.title; // becomes the suggested file name
+      const slug = reportScope() === "All items" ? "" : "_" + reportScope().replace(/[^a-z0-9]+/gi, "-").replace(/-+$/, "");
+      document.title = `ThreatLens_Report_${new Date(latestReportMeta.generatedAt).toISOString().slice(0, 10)}${slug}`;
       window.onafterprint = () => {
+        document.title = pageTitle;
         document.getElementById("pdfReport").innerHTML = "";
         notice.style.display = "none";
         notice.textContent = "Opening print dialog...";
