@@ -64,7 +64,7 @@
 
     .divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
 
-    .stack-select-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .stack-select-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
     .stack-select-label { font-family: var(--mono); font-size: 10px; color: var(--fg2); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
     .stack-select {
       font-family: var(--mono); font-size: 10px; padding: 5px 10px;
@@ -72,11 +72,15 @@
       border-radius: 2px; cursor: pointer; letter-spacing: 0.04em;
     }
     .stack-select:focus { outline: none; border-color: var(--y); }
+    .stack-select:disabled { opacity: 0.4; cursor: default; }
+    .stack-input {
+      font-family: var(--mono); font-size: 10px; padding: 5px 10px; width: 220px; max-width: 100%;
+      background: var(--blk3); border: 1px solid var(--border); color: var(--fg); border-radius: 2px;
+    }
+    .stack-input:focus { outline: none; border-color: var(--y); }
 
-    /* affected badges */
-    .badge.affected     { background: rgba(226,75,74,0.15);  color: #E24B4A; border: 1px solid rgba(226,75,74,0.3); }
-    .badge.not-affected { background: rgba(76,175,80,0.12);  color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
-    .badge.check        { background: rgba(255,208,0,0.12);  color: var(--y); border: 1px solid rgba(255,208,0,0.3); }
+    /* stack match badge */
+    .badge.match { background: rgba(226,75,74,0.15); color: #E24B4A; border: 1px solid rgba(226,75,74,0.3); }
 
     .threat-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
     .threat-item { background: var(--blk3); border: 1px solid var(--border); border-left: 3px solid transparent; padding: 14px 16px; border-radius: 2px; transition: background 0.15s, border-left-color 0.15s; }
@@ -225,11 +229,14 @@
         <div class="filter-bar" id="filterBar"></div>
         <div class="divider"></div>
         <div class="stack-select-wrap">
-          <span class="stack-select-label">(Filter in Progress)</span>
-          <select class="stack-select" id="stackFilter" onchange="applyStackFilter()">
-            <option value="affected">Affected Only</option>
-            <option value="not-affected">Not Affected</option>
+          <label class="stack-select-label" for="stackInput">My stack</label>
+          <input class="stack-input" id="stackInput" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="e.g. nginx, Fortinet, VMware" oninput="updateStack()"
+                 title="Comma-separated keywords. Saved only in this browser.">
+          <select class="stack-select" id="stackFilter" onchange="applyStackFilter()" aria-label="Stack filter" disabled>
             <option value="all">All Items</option>
+            <option value="match">Matches Only</option>
+            <option value="other">No Match</option>
           </select>
         </div>
       </div>
@@ -265,25 +272,45 @@
     const REFRESH_COOLDOWN = 30000; // 30 seconds
     let latestReportMeta = { period: "—", generatedAt: "—", threatCount: 0, stats: { total: 0, critical: 0, high: 0, medium: 0, low: 0 }, sources: [] };
 
-    // ── TODO: ADD STACK ──────────────────────────────────────────────────────
-    const MY_STACK = [
-      //"Windows Server",
-      // "Microsoft 365",
-      // "nginx",
-      //"VMware",
-      //"Cisco",
-      // "Fortinet",
-    ];
-    // ── END STACK ────────────────────────────────────────────────────────────
+    // ── STACK FILTER ─────────────────────────────────────────────────────────
+    // Keywords stay in this browser (localStorage), never in the code or on the server
+    const STACK_KEY = "threatlens.stack";
+    let stackTerms = [];
 
-    function matchStack(threat) {
-      if (MY_STACK.length === 0) return "check"; 
-      const haystack = (threat.title + " " + threat.summary + " " + (threat.tags || []).join(" ")).toLowerCase();
-      const hit = MY_STACK.some(term => haystack.includes(term.toLowerCase()));
-      if (hit) return "affected";
-      if (["SANS", "BLEEPING", "GTAG", "TALOS", "MSFT"].includes(threat.source)) return "check";
-      return "not-affected";
+    function parseStack(value) {
+      return value.split(",").map(t => t.trim()).filter(Boolean);
     }
+
+    // Whole-word match, so "AD" does not hit "advisory"
+    function matchesStack(threat) {
+      const haystack = decodeEntities([threat.title, threat.summary, ...(threat.tags || [])].join(" "));
+      return stackTerms.some(term => {
+        const safe = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(^|[^a-z0-9])${safe}($|[^a-z0-9])`, "i").test(haystack);
+      });
+    }
+
+    function setStack(value) {
+      stackTerms = parseStack(value);
+      const select = document.getElementById("stackFilter");
+      select.disabled = stackTerms.length === 0;
+      if (select.disabled) select.value = "all";
+    }
+
+    function updateStack() {
+      const value = document.getElementById("stackInput").value;
+      try { localStorage.setItem(STACK_KEY, value); } catch (e) {}
+      setStack(value);
+      applyStackFilter();
+    }
+
+    function restoreStack() {
+      let value = "";
+      try { value = localStorage.getItem(STACK_KEY) || ""; } catch (e) {}
+      document.getElementById("stackInput").value = value;
+      setStack(value);
+    }
+    // ── END STACK FILTER ─────────────────────────────────────────────────────
 
     // Feed text is untrusted: decode entities, then escape before it goes into innerHTML
     function decodeEntities(value) {
@@ -342,25 +369,16 @@
         : allThreats.filter(t => t.source === activeSource);
 
       if (stackMode !== "all") {
-        filtered = filtered.filter(t => {
-          const match = matchStack(t);
-          if (stackMode === "affected")     return match === "affected" || match === "check";
-          if (stackMode === "not-affected") return match === "not-affected";
-          return true;
-        });
+        filtered = filtered.filter(t => matchesStack(t) === (stackMode === "match"));
       }
 
-      renderThreats(filtered, stackMode);
+      renderThreats(filtered);
     }
 
-    function renderThreats(threats, stackMode = "all") {
+    function renderThreats(threats) {
       document.getElementById("threatCount").textContent = `${threats.length} items`;
       document.getElementById("threatList").innerHTML = threats.map(t => {
-        const match = matchStack(t);
-        const showBadge = stackMode !== "all" || MY_STACK.length > 0;
-        const stackBadge = showBadge
-          ? `<span class="badge ${match}">${match === "affected" ? "⚠ AFFECTED" : match === "not-affected" ? "✓ NOT AFFECTED" : "? CHECK"}</span>`
-          : "";
+        const stackBadge = matchesStack(t) ? `<span class="badge match">⚠ MATCH</span>` : "";
         return `
         <div class="threat-item ${t.severity}">
           <div class="threat-top">
@@ -530,7 +548,7 @@
 
         renderStats(data.stats);
         renderFilters(allThreats);
-        applyStackFilter(); // respects default "affected only" dropdown
+        applyStackFilter();
 
         bar.style.width = "100%";
         document.getElementById("contentArea").classList.remove("hidden");
@@ -553,6 +571,7 @@
     document.getElementById("topbarDate").textContent =
       now.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" }).toUpperCase();
 
+    restoreStack();
     loadFeeds();
   </script>
 </body>
