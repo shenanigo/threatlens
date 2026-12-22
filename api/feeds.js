@@ -90,7 +90,11 @@ async function fetchNVD() {
       { headers: { "User-Agent": "ThreatLens/1.0" } }
     );
     const data = await res.json();
-    return (data.vulnerabilities || []).slice(0, 10).map(({ cve }) => {
+    // NVD returns oldest first, so sort before cutting to 10
+    const newest = (data.vulnerabilities || [])
+      .sort((a, b) => new Date(b.cve.published) - new Date(a.cve.published))
+      .slice(0, 10);
+    return newest.map(({ cve }) => {
       const desc    = cve.descriptions?.find(d => d.lang === "en")?.value || "";
       const metrics = cve.metrics?.cvssMetricV31?.[0]?.cvssData || cve.metrics?.cvssMetricV30?.[0]?.cvssData || {};
       const score   = metrics.baseScore || 0;
@@ -277,6 +281,7 @@ export default async function handler(req, res) {
       critical: threats.filter(t => t.severity === "critical").length,
       high:     threats.filter(t => t.severity === "high").length,
       medium:   threats.filter(t => t.severity === "medium").length,
+      low:      threats.filter(t => t.severity === "low").length,
     };
 
     const sourcesUsed = [...new Set(threats.map(t => t.source))];
