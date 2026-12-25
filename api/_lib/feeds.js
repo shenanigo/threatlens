@@ -115,7 +115,7 @@ async function fetchNVD() {
 
 async function fetchSANS() {
   try {
-    const res  = await fetch("https://isc.sans.edu/rssfeed_small.xml", { headers: { "User-Agent": "ThreatLens/1.0" } });
+    const res  = await fetch("https://isc.sans.edu/rssfeed.xml", { headers: { "User-Agent": "ThreatLens/1.0" } });
     const text = await res.text();
     return parseRSS(text, "SANS", guessSeverity, () => ["ISC", "Diary"], 8);
   } catch (e) { console.error("SANS failed:", e.message); return []; }
