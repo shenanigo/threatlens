@@ -1,5 +1,5 @@
 // ThreatLens — RSS 2.0 feed
-import { checkRateLimit, getThreats } from "./_lib/feeds.js";
+import { cacheHeader, checkRateLimit, getThreats } from "./_lib/feeds.js";
 
 const SITE = "https://threatlens-pied.vercel.app/";
 
@@ -54,9 +54,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { threats, generatedAt } = await getThreats();
+    const { threats, feeds, generatedAt } = await getThreats();
     res.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
-    res.setHeader("Cache-Control", "s-maxage=21600");
+    res.setHeader("Cache-Control", cacheHeader(feeds));
     res.send(buildRSS(threats, generatedAt));
   } catch (e) {
     console.error("RSS failed:", e.message);
