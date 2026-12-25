@@ -1,5 +1,5 @@
 // ThreatLens — JSON API
-import { checkRateLimit, getThreats } from "./_lib/feeds.js";
+import { cacheHeader, checkRateLimit, getThreats } from "./_lib/feeds.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
 
   try {
     const data = await getThreats();
-    res.setHeader("Cache-Control", "s-maxage=21600");
+    res.setHeader("Cache-Control", cacheHeader(data.feeds));
     res.json(data);
   } catch (e) {
     res.status(500).json({ error: e.message });
