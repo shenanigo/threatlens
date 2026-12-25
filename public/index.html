@@ -100,6 +100,9 @@
     .badge.medium   { background: rgba(255,208,0,0.12);  color: var(--y); border: 1px solid rgba(255,208,0,0.3); }
     .badge.low      { background: rgba(76,175,80,0.12);  color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
     .badge.src      { background: var(--blk); color: var(--fg2); border: 1px solid var(--border); }
+    .feed-health { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 20px; font-size: 11px; color: var(--fg2); }
+    .feed-chip { border: 1px solid currentColor; padding: 2px 8px; opacity: .75; }
+    .feed-chip.empty, .feed-chip.failed { color: #E24B4A; opacity: 1; font-weight: 600; }
     .threat-title, .threat-summary, .tag { overflow-wrap: anywhere; min-width: 0; }
     .threat-summary { font-size: 13px; color: var(--fg2); line-height: 1.55; }
     .threat-footer  { margin-top: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -223,6 +226,8 @@
     <div class="content-area hidden" id="contentArea" data-date="">
 
       <div class="summary-grid" id="summaryGrid"></div>
+
+      <div class="feed-health" id="feedHealth" aria-label="Feed status"></div>
 
       <div class="section-header">
         <span class="section-title">Threat Intelligence</span>
@@ -350,6 +355,15 @@
           <div class="stat-label">${i.label}</div>
           <div class="stat-val">${i.val}</div>
         </div>`).join("");
+    }
+
+    // A dead feed must not look like a quiet week
+    function renderHealth(feeds = []) {
+      document.getElementById("feedHealth").innerHTML = feeds.length ? "<span>FEEDS</span>" + feeds.map(f => {
+        const text = f.status === "ok" ? `${f.source} ${f.count}` : `⚠ ${f.source} ${f.status === "failed" ? f.error : "no items"}`;
+        const title = f.status === "ok" ? `Newest item: ${f.latest || "unknown"}` : "This source is missing from the list below";
+        return `<span class="feed-chip ${esc(f.status)}" title="${esc(title)}">${esc(text)}</span>`;
+      }).join("") : "";
     }
 
     function renderFilters(threats) {
@@ -628,6 +642,7 @@
         document.getElementById("cacheLabel").textContent  = data.cached ? "CACHED (6H)" : "LIVE FEEDS";
 
         renderStats(data.stats);
+        renderHealth(data.feeds);
         renderFilters(allThreats);
         applyStackFilter();
 
