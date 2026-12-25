@@ -100,6 +100,7 @@
     .badge.medium   { background: rgba(255,208,0,0.12);  color: var(--y); border: 1px solid rgba(255,208,0,0.3); }
     .badge.low      { background: rgba(76,175,80,0.12);  color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
     .badge.src      { background: var(--blk); color: var(--fg2); border: 1px solid var(--border); }
+    .threat-title, .threat-summary, .tag { overflow-wrap: anywhere; min-width: 0; }
     .threat-summary { font-size: 13px; color: var(--fg2); line-height: 1.55; }
     .threat-footer  { margin-top: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .threat-meta    { font-family: var(--mono); font-size: 10px; color: #555; }
@@ -603,7 +604,7 @@
       }, 600);
 
       try {
-        const res  = await fetch("/api/feeds");
+        const res  = await fetch("/api/feeds", { signal: AbortSignal.timeout(30000) });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
 
