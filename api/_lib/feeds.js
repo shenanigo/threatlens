@@ -121,55 +121,21 @@ async function fetchSANS() {
   } catch (e) { console.error("SANS failed:", e.message); return []; }
 }
 
-// ─── MalwareBazaar (abuse.ch) — no auth needed for recent samples ────────────
-
-async function fetchMalwareBazaar() {
-  try {
-    const res  = await fetch("https://mb-api.abuse.ch/api/v1/", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body:   "query=get_recent&selector=time",
-    });
-    const data = await res.json();
-    return (data.data || []).slice(0, 8).map(s => ({
-      title:    `${s.signature || s.file_type?.toUpperCase() || "Unknown"} sample — ${s.sha256_hash?.slice(0, 12)}…`,
-      summary:  `New malware sample uploaded to MalwareBazaar. Type: ${s.file_type}, Size: ${s.file_size} bytes. Tags: ${(s.tags || []).join(", ") || "none"}.`,
-      severity: "high",
-      source:   "MBAZ",
-      tags:     [...(s.tags || []).slice(0, 3), s.file_type].filter(Boolean),
-      date:     s.first_seen?.split(" ")[0] || "",
-      url:      `https://bazaar.abuse.ch/sample/${s.sha256_hash}/`,
-    }));
-  } catch (e) { console.error("MalwareBazaar failed:", e.message); return []; }
-}
-
-// ─── URLhaus (abuse.ch) — recent malware URLs ────────────────────────────────
-
-async function fetchURLhaus() {
-  try {
-    const res  = await fetch("https://urlhaus-api.abuse.ch/v1/urls/recent/limit/10/", {
-      method: "GET",
-      headers: { "User-Agent": "ThreatLens/1.0" },
-    });
-    const data = await res.json();
-    return (data.urls || []).slice(0, 8).map(u => ({
-      title:    `Malware URL: ${u.host || u.url?.split("/")[2] || "unknown host"}`,
-      summary:  `Active malware distribution URL detected. Threat: ${u.threat || "malware_download"}. Tags: ${(u.tags || []).join(", ") || "none"}. Status: ${u.url_status}.`,
-      severity: u.url_status === "online" ? "critical" : "high",
-      source:   "URLHAUS",
-      tags:     [...(u.tags || []).slice(0, 3), "malware-url"].filter(Boolean),
-      date:     u.date_added?.split(" ")[0] || "",
-      url:      u.urlhaus_reference || "https://urlhaus.abuse.ch",
-    }));
-  } catch (e) { console.error("URLhaus failed:", e.message); return []; }
-}
-
 // ─── Google TAG ─────────────────────────────────────────────────────────────
 
 async function fetchGoogleTAG() {
   try {
-    const res  = await fetch("https://blog.google/threat-analysis-group/rss/", { headers: { "User-Agent": "ThreatLens/1.0" } });
-    const text = await res.text();
+    const res  = await fetch("https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/", { headers: { "User-Agent": "ThreatLens/1.0" } });
+    // Descriptions are escaped HTML: unescape the tags so parseRSS can strip them, and drop the author line
+    const text = (await res.text()).replace(/<description>([\s\S]*?)<\/description>/g, (_, d) => {
+      const html = d.replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/<p>(?:(?!<\/p>)[\s\S])*?Written by:[\s\S]*?<\/p>/, "")
+        .replace(/<h\d[\s\S]*?<\/h\d>/g, "")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&(?:amp;)?nbsp;/g, " ")
+        .replace(/\s+/g, " ");
+      return `<description>${html}</description>`;
+    });
     return parseRSS(text, "GTAG", guessSeverity, (t, d) => {
       const tags = ["APT", "Google TAG"];
       if (/ransomware/i.test(t+d)) tags.push("ransomware");
@@ -252,8 +218,6 @@ export async function getThreats() {
       fetchCISA(),
       fetchNVD(),
       fetchSANS(),
-      fetchMalwareBazaar(),
-      fetchURLhaus(),
       fetchGoogleTAG(),
       fetchBleepingComputer(),
       fetchTalos(),
